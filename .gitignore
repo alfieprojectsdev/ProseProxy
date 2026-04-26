@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+*.db
+*.db-journal
+.env*
+.DS_Store
+dist/
+coverage/
+.swc/
+/home/finch/.gemini/tmp/
+docs/session-snapshot.txt
+CLAUDE.md

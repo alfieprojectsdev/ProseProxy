@@ -4,43 +4,31 @@
 
 ---
 
-### Overview
-ProseProxy is designed to rescue web fiction from hostile reading environments. When target sites utilize heavy client-side JavaScript, clipboard hijacking, and aggressively mutating DOMs (moving ad targets), standard ad-blockers and simple server-side fetching fail. 
-
-ProseProxy solves this by acting as a local middleman. It spins up a headless Chromium instance to execute the hostile JavaScript locally, waits for the DOM to settle, and surgically extracts the pure chapter text using heuristic analysis. It then caches the text in a local SQLite database and serves it to a heavily optimized, responsive Next.js frontend. 
-
-By exposing the Next.js server via a Cloudflare Tunnel, the reader can access a lightning-fast, ad-free UI from any mobile browser, anywhere in the world, without ever exposing the host network.
+### Key Features
+- **Cloudflare Bypass**: Native Playwright integration to defeat bot protection.
+- **Surgical Extraction**: Cheerio-powered DOM pruning targeting specific narrative containers.
+- **PWA Share Target**: Share URLs directly from your mobile browser to ProseProxy.
+- **Auto-Pagination**: Seamlessly fetch and navigate to the next chapter.
+- **Local-First**: SQLite caching for lightning-fast subsequent reads.
 
 ### Architecture
-* **Frontend**: Next.js (App Router), Tailwind CSS (`@tailwindcss/typography`).
-* **Backend / Bridge**: Next.js API Routes executing native shell commands (`child_process`).
-* **Extraction Daemon**: Python (managed via `uv`), Playwright (Headless Chromium), `readability-lxml`, BeautifulSoup4.
-* **Storage**: SQLite.
-* **Networking**: Cloudflare Tunnels (`cloudflared`).
-* **Host Environment**: Designed to run silently in the background of a local Linux machine (e.g., a Linux Mint laptop).
+* **Frontend**: Next.js (App Router), Tailwind CSS.
+* **Backend**: Node.js, Playwright, Cheerio.
+* **Storage**: SQLite (`better-sqlite3`).
 
 ### Quick Start (Local Deployment)
 
-1.  **Clone & Install Frontend:**
+1.  **Clone & Install Dependencies:**
     ```bash
     git clone https://github.com/yourusername/proseproxy.git
     cd proseproxy
     npm install
+    npx playwright install chromium
     ```
-2.  **Setup Python Daemon:**
-    ```bash
-    cd scraper-daemon
-    uv venv
-    uv pip install playwright readability-lxml beautifulsoup4
-    playwright install chromium
-    ```
-3.  **Run the Next.js Server (via PM2 for persistence):**
+2.  **Run the Next.js Server:**
     ```bash
     npm run build
-    pm2 start npm --name "proseproxy" -- start
-    pm2 save
+    npm start
     ```
-4.  **Expose via Cloudflare:**
-    ```bash
-    cloudflared tunnel route dns <your-tunnel-name> read.yourdomain.com
-    ```
+3.  **Install as PWA:**
+    Open the hosted URL on your mobile device and select "Add to Home Screen" to enable the Share Target API.
