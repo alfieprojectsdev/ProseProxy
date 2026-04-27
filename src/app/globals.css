@@ -1,3 +1,68 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── Theme tokens ── */
+:root {
+  --bg: #faf7f2;
+  --bg-surface: #f0ebe0;
+  --bg-elevated: #ffffff;
+  --text: #1c1917;
+  --text-muted: #78716c;
+  --text-faint: #a8a29e;
+  --border: #e2d9cc;
+  --accent: #b45309;
+  --accent-fg: #ffffff;
+  --btn-next-bg: #1c1917;
+  --btn-next-fg: #faf7f2;
+}
+
+.dark {
+  --bg: #12100e;
+  --bg-surface: #1c1917;
+  --bg-elevated: #292524;
+  --text: #e7e5e4;
+  --text-muted: #a8a29e;
+  --text-faint: #57534e;
+  --border: #292524;
+  --accent: #f59e0b;
+  --accent-fg: #0f0e0c;
+  --btn-next-bg: #f59e0b;
+  --btn-next-fg: #0f0e0c;
+}
+
+.sepia {
+  --bg: #f4ecd8;
+  --bg-surface: #ede3c8;
+  --bg-elevated: #f9f4e8;
+  --text: #3d2b1f;
+  --text-muted: #7c5c47;
+  --text-faint: #b49a84;
+  --border: #d4c4a0;
+  --accent: #92400e;
+  --accent-fg: #fdf6e3;
+  --btn-next-bg: #5b4636;
+  --btn-next-fg: #fdf6e3;
+}
+
+/* ── Base ── */
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ── Prose overrides for theme vars ── */
+.prose-themed {
+  --tw-prose-body: var(--text);
+  --tw-prose-headings: var(--text);
+  --tw-prose-lead: var(--text-muted);
+  --tw-prose-bold: var(--text);
+  --tw-prose-counters: var(--text-muted);
+  --tw-prose-bullets: var(--text-faint);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--text);
+  --tw-prose-quote-borders: var(--accent);
+  --tw-prose-captions: var(--text-muted);
+  --tw-prose-links: var(--accent);
+}

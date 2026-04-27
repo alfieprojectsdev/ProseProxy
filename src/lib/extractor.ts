@@ -1,62 +1,97 @@
 import { chromium } from 'playwright';
 import * as cheerio from 'cheerio';
 
-export async function fetchAndExtractChapter(url: string) {
-  // 1. Launch Playwright to bypass Cloudflare
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+const CONTENT_SELECTOR = '.epcontent, .entry-content, .reading-content';
+const NEXT_CHAPTER_SELECTOR = '.bottomnav .nvs a[rel="next"]';
+const TOXIC_SELECTOR = 'script, iframe, style, noscript, .kln, .bottomnav';
 
-  // Block heavy assets to speed up execution
+export function extractFromHtml(rawHtml: string, title: string, baseUrl?: string) {
+  const $ = cheerio.load(rawHtml);
+
+  // Read next-chapter link BEFORE pruning
+  const nextChapterHref = $(NEXT_CHAPTER_SELECTOR).attr('href');
+  let nextChapterUrl: string | null = null;
+  if (nextChapterHref) {
+    nextChapterUrl =
+      nextChapterHref.startsWith('http')
+        ? nextChapterHref
+        : baseUrl
+          ? new URL(nextChapterHref, baseUrl).toString()
+          : nextChapterHref;
+  }
+
+  $(TOXIC_SELECTOR).remove();
+
+  // Extract paragraphs from the content container specifically
+  const cleanParagraphs: string[] = [];
+  const paragraphs = $(CONTENT_SELECTOR).find('p');
+  
+  // Fallback to all paragraphs if specific containers aren't found
+  const targetParagraphs = paragraphs.length > 0 ? paragraphs : $('p');
+
+  targetParagraphs.each((_, el) => {
+    const text = $(el).text().trim();
+    if (text.length > 2) {
+      cleanParagraphs.push(`<p class="mb-4 leading-relaxed">${text}</p>`);
+    }
+  });
+
+  return {
+    title: title.split('-')[0].trim(),
+    htmlContent: cleanParagraphs.join('\n'),
+    wordCount: cleanParagraphs.join(' ').split(/\s+/).length,
+    nextChapterUrl,
+  };
+}
+
+export async function fetchAndExtractChapter(url: string) {
+  const browser = await chromium.launch({
+    headless: true,
+    args: [
+      '--disable-blink-features=AutomationControlled',
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+    ],
+  });
+
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+    viewport: { width: 390, height: 844 },
+    locale: 'en-US',
+  });
+
+  const page = await context.newPage();
+
+  // Remove automation marker before any script runs
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  });
+
   await page.route('**/*.{png,jpg,jpeg,gif,webp,css,woff2}', route => route.abort());
 
   try {
-    // 2. Navigate and wait for the specific Syndicate container
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.epcontent, .entry-content, .reading-content', { timeout: 10000 });
+    // Load the page — Cloudflare may serve a JS challenge first ("Just a moment...")
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
-    // 3. Grab the raw HTML of that specific container
-    const rawHtml = await page.innerHTML('.epcontent, .entry-content, .reading-content');
+    // Wait until the title is no longer the Cloudflare challenge title,
+    // giving the JS challenge up to 15s to solve and redirect
+    await page.waitForFunction(
+      () => !document.title.toLowerCase().includes('just a moment'),
+      { timeout: 15000 },
+    ).catch(() => {/* still blocked — waitForSelector below will surface the real error */});
+
+    // Now wait for actual chapter content
+    await page.waitForSelector(CONTENT_SELECTOR, { timeout: 15000 });
+
+    const rawHtml = await page.content();
     const title = await page.title();
 
-    // 4. Pass to Cheerio for weaponized pruning
-    const $ = cheerio.load(rawHtml);
-    
-    // Find the Next Chapter link BEFORE pruning the navigation containers
-    const nextChapterHref = $('.bottomnav .nvs a[rel="next"]').attr('href');
-    
-    // Ensure we have an absolute URL
-    let nextChapterUrl = null;
-    if (nextChapterHref) {
-      nextChapterUrl = nextChapterHref.startsWith('http') 
-        ? nextChapterHref 
-        : new URL(nextChapterHref, url).toString();
-    }
-
-    // Nuke the ad wrappers, scripts, and navigation
-    $('script, iframe, style, noscript, .kln, .bottomnav').remove();
-
-    // Clean and format the paragraphs
-    const cleanParagraphs: string[] = [];
-    $('p').each((_, el) => {
-      const text = $(el).text().trim();
-      // Filter out ad-injection placeholders or empty paragraphs
-      if (text.length > 2) {
-        cleanParagraphs.push(`<p class="mb-4 leading-relaxed">${text}</p>`);
-      }
-    });
-
-    return {
-      title: title.split('-')[0].trim(), // Clean up "Chapter X - SiteName"
-      htmlContent: cleanParagraphs.join('\n'),
-      wordCount: cleanParagraphs.join(' ').split(/\s+/).length,
-      nextChapterUrl
-    };
-
+    return extractFromHtml(rawHtml, title, url);
   } catch (error) {
     console.error('Extraction failed for URL:', url, error);
     throw new Error('Failed to extract chapter. Cloudflare block or unexpected DOM.');
   } finally {
-    // Always clean up the browser process to prevent memory leaks
     await browser.close();
   }
 }

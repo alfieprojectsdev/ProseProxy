@@ -12,3 +12,4 @@ coverage/
 /home/finch/.gemini/tmp/
 docs/session-snapshot.txt
 CLAUDE.md
+tests/e2e/screenshots/

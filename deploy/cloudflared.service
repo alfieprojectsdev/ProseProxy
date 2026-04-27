@@ -1,0 +1,26 @@
+# Systemd service for Cloudflare Tunnel
+# Requires: cloudflared installed and tunnel configured (see README in this dir)
+#
+# Setup:
+#   sudo cp deploy/cloudflared.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable cloudflared
+#   sudo systemctl start cloudflared
+#
+# Check status: sudo systemctl status cloudflared
+# View logs:    journalctl -u cloudflared -f
+
+[Unit]
+Description=Cloudflare Tunnel for ProseProxy
+After=network.target prose-proxy.service
+Requires=prose-proxy.service
+
+[Service]
+Type=simple
+User=finch
+ExecStart=/usr/bin/cloudflared tunnel --config /home/finch/.cloudflared/config.yml run
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

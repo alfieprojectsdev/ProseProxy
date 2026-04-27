@@ -1,0 +1,28 @@
+# Systemd service for ProseProxy (Next.js) + Cloudflare Tunnel
+#
+# Setup:
+#   sudo cp deploy/prose-proxy.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable prose-proxy
+#   sudo systemctl start prose-proxy
+#
+# Check status: sudo systemctl status prose-proxy
+# View logs:    journalctl -u prose-proxy -f
+
+[Unit]
+Description=ProseProxy Next.js server
+After=network.target
+
+[Service]
+Type=simple
+User=finch
+WorkingDirectory=/home/finch/repos/ProseProxy
+ExecStartPre=/bin/sh -c 'npm run build'
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+EnvironmentFile=-/home/finch/repos/ProseProxy/.env.local
+
+[Install]
+WantedBy=multi-user.target

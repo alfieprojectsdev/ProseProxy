@@ -1,0 +1,13 @@
+# Cloudflare Tunnel config for ProseProxy
+# Place this at: ~/.cloudflared/config.yml
+#
+# Replace YOUR_TUNNEL_ID and YOUR_HOSTNAME with values from `cloudflared tunnel create prose-proxy`
+# and `cloudflared tunnel route dns prose-proxy YOUR_HOSTNAME`
+
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /home/finch/.cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  - hostname: YOUR_HOSTNAME   # e.g. prose.yourdomain.com
+    service: http://localhost:3000
+  - service: http_status:404
